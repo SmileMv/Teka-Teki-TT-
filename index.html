@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Game Teka-teki — SmileMv</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{
+      --pink-50:#fff0f6;
+      --pink-500:#ec4899;
+      --pink-600:#db2777;
+    }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background: linear-gradient(180deg,#fff 0%,var(--pink-50) 100%); }
+    .by-badge { position: fixed; right: 12px; bottom: 12px; font-weight:600; color:#fff; background:var(--pink-600); padding:6px 10px; border-radius:9999px; box-shadow:0 6px 18px rgba(219,39,119,0.18); font-size:12px; z-index:60; }
+    .btn { transition:all .12s ease; }
+    .btn:hover{ transform: translateY(-2px); }
+  </style>
+</head>
+<body class="min-h-screen flex items-start justify-center py-8">
+  <div class="w-full max-w-3xl px-4">
+    <header class="mb-6 flex items-center justify-between">
+      <h1 class="text-2xl font-extrabold text-pink-600">Game Teka-teki — 2 Babak</h1>
+      <div class="text-sm text-pink-700">by: <span class="font-semibold">SmileMv</span></div>
+    </header>
+
+    <main id="app" class="bg-white rounded-2xl shadow-md p-6">
+      <!-- UI dibangun oleh JS -->
+    </main>
+
+    <div class="by-badge">by: SmileMv</div>
+  </div>
+
+<script>
+/* ====== DATA SOAL ======
+   Pool soal: tiap item = { q: 'pertanyaan', answers: ['var1','var alternatif'], hint: 'petunjuk' } */
+const POOL = [
+  { q: "Ayam-ayam apa yang besar?", answers:["ayam semesta","ayam semesta."], hint:"Permainan kata 'semesta' ~ 'semu a' (lebih ke lelucon besar)" },
+  { q: "Gajah terbang melihat apa?", answers:["lihat kebohongan","lihat kebohongan."], hint:"Ini jawaban absurd, mirip lelucon kata." },
+  { q: "Apa yang selalu datang tapi tak pernah tiba?", answers:["besok","esok","hari esok"], hint:"Kalau kamu menunggu hari berikutnya..." },
+  { q: "Saya punya kunci tetapi tidak bisa membuka pintu. Saya siapa?", answers:["piano","konser piano","piano."], hint:"Alat musik dengan tuts/kunci." },
+  { q: "Apa yang punya mata tapi tidak bisa melihat?", answers:["jarum","jarum jahit","jarum."], hint:"Benda kecil untuk menjahit." },
+  { q: "Apa yang memiliki banyak gigi tapi tidak bisa menggigit?", answers:["sisir","sisir."], hint:"Benda rambut." },
+  { q: "Setiap kali kau membaginya, ia malah menjadi lebih besar. Apakah itu?", answers:["lubang","sebuah lubang","lubang."], hint:"Jika kamu membagi sesuatu yang kosong..." },
+  { q: "Apa yang berjalan tanpa kaki?", answers:["air","cairan","sungai"], hint:"Aliran yang melaju." },
+  { q: "Apa yang bisa memotong tapi bukan pisau?", answers:["sinar matahari","laser","kaca"], hint:"Benda berbasis cahaya/pecahan." },
+  { q: "Hitam warnanya di siang hari, putih warnanya di malam hari. Apa itu?", answers:["papan tulis","papan tulis."], hint:"Tempat guru menulis." },
+  { q: "Apa yang memiliki kota tapi tidak penduduk, gunung tapi tidak batu, dan hutan tapi tidak pohon?", answers:["peta","sebuah peta","peta."], hint:"Biasanya dipakai untuk navigasi." },
+  { q: "Aku punya banyak kunci tetapi tidak ada pintu. Aku siapa?", answers:["piano","piano."], hint:"Instrumen dengan banyak tuts." },
+  { q: "Semakin banyak kau ambil, semakin besar dia menjadi. Apa itu?", answers:["lubang","lubang."], hint:"Berhubungan dengan mengambil sesuatu dari tanah." },
+  { q: "Apa yang dimiliki oleh raja namun tidak dimiliki rakyat?", answers:["mahkota","korona","mahkota."], hint:"Simbol kekuasaan." },
+  { q: "Apa yang bisa terisi tapi tidak pernah penuh?", answers:["kata-kata","pikir","imajinasi"], hint:"Abstrak — berhubungan dengan pikiran atau ruang konseptual." },
+  { q: "Saya selalu tak bergerak di pojok, namun memanggil banyak orang. Saya siapa?", answers:["telepon","telepon umum","telepon."], hint:"Alat komunikasi." },
+  { q: "Apa yang datang lebih dulu: telur atau ayam? (jawaban lucu)", answers:["ayam","telur","ayam atau telur"], hint:"Terima jawaban lucu, keduanya valid di sini." },
+  { q: "Apa yang berjalan, namun tidak pernah lelah, membawa mu ke mana-mana?", answers:["jalan","jalan raya","jalan."], hint:"Infrastruktur untuk kendaraan." },
+  { q: "Apa yang memiliki leher tapi tidak memiliki kepala?", answers:["botol","sebuah botol","botol."], hint:"Benda untuk menyimpan cairan." },
+  { q: "Aku semakin basah bila mengering. Apakah aku?", answers:["handuk","kain pengering","handuk."], hint:"Biasanya dipakai setelah mandi." },
+  { q: "Apa yang selalu meningkat tapi tak pernah turun?", answers:["umur","usia","usia."], hint:"Tautan ke hitungan hidup." },
+  { q: "Apa yang putih ketika kotor dan hitam ketika bersih?", answers:["papan tulis","papan tulis."], hint:"Benda kelas yang tulisannya dengan kapur." },
+  { q: "Saya bisa berbicara tanpa mulut dan mendengar tanpa telinga. Apakah aku?", answers:["gema","gema."], hint:"Bunyi yang memantul kembali." },
+  { q: "Ada 2 saudara: si kembar satu duduk, si kembar lain berdiri. Apa mereka?", answers:["sepatu","sepatu."], hint:"Barang yang dipakai di kaki." },
+  { q: "Apa yang memiliki kepala dan ekor tapi tidak memiliki tubuh?", answers:["koin","sebuah koin","koin."], hint:"Benda yang dipakai untuk memilih." },
+  { q: "Apa yang dapat memecah kaca namun tidak membuat suara?", answers:["panas","api","panas."], hint:"Temperatur ekstrim." },
+  { q: "Apa yang selalu kamu bawa tetapi tidak dapat dilihat?", answers:["napas","pernapasan","nafas"], hint:"Hal biologis yang tak kasat mata." },
+  { q: "Kenapa buku matematika selalu sedih?", answers:["karena banyak masalah","banyak masalah"], hint:"Bermain kata: 'masalah' = soal." },
+  { q: "Apa yang dapat naik tanpa tangga?", answers:["suara","asap","uap"], hint:"Biasanya berupa gas atau gelombang." },
+  { q: "Apa yang punya kantong tapi tidak bertanya?", answers:["kemeja","jas","pakaian"], hint:"Bagian dari pakaian." },
+  { q: "Apa yang bisa pecah tanpa disentuh?", answers:["janji","kepercayaan","janji."], hint:"Hal non-fisik." },
+  { q: "Siapa yang pergi tidur dengan pakaian kotor dan bangun bersih?", answers:["lampu","lampu tidur","lampu."], hint:"Konsep benda yang 'menyala' membersihkan kegelapan." },
+  { q: "Apa yang kamu bisa pegang tanpa tangan?", answers:["nafas","pernapasan"], hint:"Lihat napas." },
+  { q: "Apa yang punya kunci tapi tidak ada pintu? (variasi)", answers:["keyboard","piano","keyboard.","piano."], hint:"Perangkat komputer / musik." },
+  { q: "Apa yang dimakan untuk sarapan namun tidak untuk malam?", answers:["telur","roti"], hint:"Makanan umum pagi hari." },
+  { q: "Apa yang memiliki ruang tapi tidak memiliki pintu atau jendela?", answers:["hati","ruang imajiner","kotak kosong"], hint:"Bisa abstrak." },
+  { q: "Aku memiliki sungai tetapi tidak ada air. Aku siapa?", answers:["peta","peta."], hint:"Lihatlah di atas kertas." },
+  { q: "Kalau aku kamu pecahkan, kamu akan menangis. Apakah aku?", answers:["bawang","bawang merah","bawang."], hint:"Bahan masak yang membuat mata pedih." }
+];
+
+/* ====== LOGIKA GAME ====== */
+const PER_ROUND = 20;         // soal per babak
+const POINTS_PER = 5;         // poin per jawaban benar (20 * 5 = 100)
+let roundIndex = 1;           // 1 atau 2
+let roundQuestions = [];      // array soal untuk babak sekarang
+let current = 0;              // index soal (0..PER_ROUND-1)
+let score = 0;
+let usedIndices = new Set();
+
+function pickRoundQuestions() {
+  // Build shuffled list of indices, choose first PER_ROUND that are not already used in same round
+  const indices = Array.from(Array(POOL.length).keys());
+  // shuffle
+  for (let i = indices.length -1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  // Select first PER_ROUND
+  return indices.slice(0, PER_ROUND).map(i => POOL[i]);
+}
+
+function normalize(s) {
+  return String(s || "").toLowerCase()
+    .replace(/[^\w\u00C0-\u024F\s]/g,"") // remove punctuation (keep unicode letters)
+    .replace(/\s+/g," ").trim();
+}
+
+function answerMatches(given, correctList) {
+  const g = normalize(given);
+  for (const c of correctList) {
+    if (normalize(c) === g) return true;
+    // also allow short forms: if normalize(c) contains g or vice versa for playful answers
+    if (g && normalize(c).includes(g)) return true;
+  }
+  return false;
+}
+
+/* ====== RENDER ====== */
+const app = document.getElementById('app');
+
+function renderIntro() {
+  app.innerHTML = `
+    <div class="text-center py-6">
+      <h2 class="text-xl font-bold text-pink-600 mb-2">Game Teka-teki — 2 Babak</h2>
+      <p class="text-sm text-slate-600 mb-4">Setiap babak berisi <span class="font-semibold">${PER_ROUND}</span> soal acak. Jawab sebanyak mungkin untuk mendapatkan skor maksimal 100 per babak.</p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="startBtn" class="btn px-4 py-2 rounded-full bg-pink-500 text-white font-semibold shadow">Mulai Babak 1</button>
+        <button id="instr" class="px-4 py-2 rounded-full border text-pink-600">Instruksi</button>
+      </div>
+    </div>
+    <hr class="my-4" />
+    <div class="text-xs text-slate-500">Desain: Pink & Putih • Nama pembuat akan muncul di pojok kanan bawah.</div>
+  `;
+  document.getElementById('startBtn').onclick = () => {
+    roundIndex = 1; score = 0;
+    roundQuestions = pickRoundQuestions();
+    current = 0;
+    renderQuestion();
+  };
+  document.getElementById('instr').onclick = () => {
+    alert("Aturan singkat:\\n- Setiap babak: 20 soal acak.\\n- Jawaban diketik (case-insensitive).\\n- Gunakan tombol 'Hint' bila perlu.\\n- Kamu bisa 'Lewati' soal (anggap salah).\\n- Poin per benar: " + POINTS_PER);
+  };
+}
+
+function renderQuestion() {
+  const qObj = roundQuestions[current];
+  app.innerHTML = `
+    <div class="mb-3 flex items-center justify-between">
+      <div>
+        <div class="text-sm text-slate-500">Babak ${roundIndex} • Soal ${current+1} / ${PER_ROUND}</div>
+        <div class="text-xs text-slate-400">Skor: <span class="font-semibold">${score}</span></div>
+      </div>
+      <div class="text-sm text-slate-500">Poin per soal: ${POINTS_PER}</div>
+    </div>
+
+    <div class="bg-pink-50 border border-pink-100 p-6 rounded-xl mb-4">
+      <div class="text-lg font-semibold text-pink-600 mb-2">${qObj.q}</div>
+      <input id="ans" type="text" placeholder="Ketik jawabanmu di sini..." class="w-full px-4 py-3 rounded-lg border focus:outline-none focus:ring-2 focus:ring-pink-300" />
+      <div class="mt-3 flex gap-3">
+        <button id="submitBtn" class="btn px-4 py-2 rounded-full bg-pink-500 text-white font-semibold">Kirim</button>
+        <button id="hintBtn" class="px-4 py-2 rounded-full border text-pink-600">Hint</button>
+        <button id="skipBtn" class="px-4 py-2 rounded-full border text-slate-600">Lewati</button>
+      </div>
+      <div id="feedback" class="mt-3 text-sm min-h-[1.5rem]"></div>
+    </div>
+
+    <div class="text-xs text-slate-500">Tip: Terima beberapa variasi jawaban. Contoh: 'ayam semesta' sama dengan 'Ayam Semesta'.</div>
+  `;
+
+  const ansInput = document.getElementById('ans');
+  ansInput.focus();
+  document.getElementById('submitBtn').onclick = () => handleSubmit(ansInput.value);
+  document.getElementById('hintBtn').onclick = () => {
+    document.getElementById('feedback').innerHTML = `<div class="text-yellow-700">Hint: ${qObj.hint || 'Tidak ada hint untuk soal ini.'}</div>`;
+  };
+  document.getElementById('skipBtn').onclick = () => {
+    // treat as wrong and move on
+    document.getElementById('feedback').innerHTML = `<div class="text-rose-600">Soal dilewati. Jawaban benar: <strong>${qObj.answers[0]}</strong></div>`;
+    setTimeout(() => {
+      nextQuestion(false);
+    }, 900);
+  };
+  ansInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('submitBtn').click(); });
+}
+
+function handleSubmit(value) {
+  const qObj = roundQuestions[current];
+  const fb = document.getElementById('feedback');
+  if (!value || !value.trim()) {
+    fb.innerHTML = `<div class="text-rose-600">Masukkan jawaban dahulu atau gunakan Lewati.</div>`;
+    return;
+  }
+  const ok = answerMatches(value, qObj.answers);
+  if (ok) {
+    score += POINTS_PER;
+    fb.innerHTML = `<div class="text-green-700 font-semibold">Benar! +${POINTS_PER} poin.</div>`;
+    nextQuestion(true);
+  } else {
+    fb.innerHTML = `<div class="text-rose-600">Salah. Jawaban yang diterima contohnya: <strong>${qObj.answers[0]}</strong></div>`;
+    setTimeout(()=> nextQuestion(false), 900);
+  }
+}
+
+function nextQuestion(wasCorrect) {
+  // move to next
+  current++;
+  if (current >= PER_ROUND) {
+    renderRoundSummary();
+  } else {
+    renderQuestion();
+  }
+}
+
+function renderRoundSummary() {
+  app.innerHTML = `
+    <div class="text-center py-6">
+      <h3 class="text-2xl font-bold text-pink-600 mb-2">Babak ${roundIndex} selesai!</h3>
+      <p class="text-slate-700 mb-4">Skor Babak ${roundIndex}: <span class="font-extrabold text-lg">${score} / ${PER_ROUND * POINTS_PER}</span></p>
+      <div class="flex items-center justify-center gap-3">
+        ${roundIndex === 1 ? `<button id="toRound2" class="btn px-4 py-2 rounded-full bg-pink-500 text-white font-semibold">Mulai Babak 2</button>` : ''}
+        <button id="playAgain" class="px-4 py-2 rounded-full border text-slate-700">Main Lagi</button>
+        <button id="viewAnswers" class="px-4 py-2 rounded-full bg-white border text-pink-600">Lihat Kunci</button>
+      </div>
+    </div>
+  `;
+  if (roundIndex === 1) {
+    document.getElementById('toRound2').onclick = () => {
+      roundIndex = 2;
+      score = 0;
+      roundQuestions = pickRoundQuestions(); // new random pool
+      current = 0;
+      renderQuestion();
+    };
+  }
+  document.getElementById('playAgain').onclick = () => {
+    roundIndex = 1;
+    score = 0;
+    roundQuestions = pickRoundQuestions();
+    current = 0;
+    renderQuestion();
+  };
+  document.getElementById('viewAnswers').onclick = () => {
+    renderAnswerKey();
+  };
+}
+
+function renderAnswerKey() {
+  let html = `<div class="mb-4"><h3 class="text-lg font-semibold text-pink-600 mb-2">Kunci Jawaban — Babak ${roundIndex}</h3><ul class="space-y-2">`;
+  roundQuestions.forEach((q,i)=>{
+    html += `<li class="p-3 border rounded-md bg-pink-50"><div class="text-sm text-slate-600">Soal ${i+1}</div><div class="font-medium">${q.q}</div><div class="text-sm">Kunci contoh: <strong>${q.answers[0]}</strong></div></li>`;
+  });
+  html += `</ul></div><div class="flex gap-3"><button id="backToMenu" class="px-4 py-2 rounded-full border">Kembali</button><button id="restartAll" class="px-4 py-2 rounded-full bg-pink-500 text-white">Main Lagi</button></div>`;
+  app.innerHTML = html;
+  document.getElementById('backToMenu').onclick = () => {
+    renderRoundSummary();
+  };
+  document.getElementById('restartAll').onclick = () => {
+    roundIndex = 1; score = 0; roundQuestions = pickRoundQuestions(); current = 0; renderQuestion();
+  };
+}
+
+/* start app */
+renderIntro();
+</script>
+</body>
+</html>
